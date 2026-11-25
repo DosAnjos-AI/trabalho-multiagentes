@@ -9,6 +9,7 @@ PROMPT_*.md
 SAIDA/
 *.pptx
 *.pdf
+docs/
 CLAUDE.md
 agente.py
 Dockerfile

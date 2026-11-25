@@ -202,7 +202,7 @@ MENSAGEM_GRAVADA = "Regra gravada como {exemplo_id} (status {status}, aguarda re
 
 # Interface no navegador (Streamlit).
 NOME_AGENTE = "Agente de regras GOBR"
-ARQ_LOGO = "logo.png"  # na raiz do projeto; desenho branco com fundo transparente, por isso vai sobre o verde
+ARQ_LOGO = "assets/logo.png"  # relativo a raiz do projeto; desenho branco com fundo transparente, por isso vai sobre o verde
 # Etapa que a pessoa ve enquanto cada no roda (uma chave por no de orquestracao.py).
 ETAPAS_PROGRESSO = {
     "entrada": "Lendo a sua entrada",
@@ -236,7 +236,7 @@ PALETA = {"verde": "#00E08A", "amarelo": "#FFD200", "branco": "#FFFFFF", "escuro
           "verde_claro": "#E3F8EE", "cinza_claro": "#F2F5F3"}
 # Aba do navegador: titulo e icone (logo branco composto sobre quadrado verde da PALETA; arquivo na raiz do projeto).
 TITULO_ABA = "Agente de regras GOBR | goVendas"
-ARQ_ICONE = "icone.png"
+ARQ_ICONE = "assets/icone.png"
 # Cambio so para mostrar o valor aproximado em reais; nao e consultado em servico externo. Valor desta rodada, estimativa
 # a confirmar pelo Mestre (R$ por US$ 1); envelhece.
 CAMBIO_BRL_POR_USD = 5.50

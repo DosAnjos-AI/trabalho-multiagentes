@@ -32,18 +32,18 @@ trabalho/
   .venv/                    ambiente virtual do projeto
   .gitignore
   CLAUDE.md                 este arquivo
-  govendas-rules.pdf        manual original do fornecedor
+  README.md                 visao geral: fluxo, nos, como rodar, construir e publicar, dados, custo e limites
+  Dockerfile                imagem do app.py (python:3.12-slim); .dockerignore deixa fora segredo, ambiente virtual, docs/ e rascunhos
+  assets/                   logo.png (desenho branco, fundo transparente; so no cabecalho verde do app.py) e icone.png (aba do navegador: logo.png sobre quadrado verde da PALETA, gerado com Pillow)
+  docs/                     govendas-rules.pdf (manual original do fornecedor) e Agente_Gerador_de_Regras_GOBR.pptx (apresentacao); fora da imagem
   config.py                 configuracao, uma secao por no (30, 50, 60, 80 e 90)
   agente.py                 ponto de entrada: conversa de varios turnos no terminal (`.venv/bin/python -B agente.py [id_da_conversa]`); pergunta se a pessoa aprova a regra
   app.py                    interface de chat no navegador (Streamlit): mesma conversa do agente.py, com progresso no a no
   requirements.txt          dependencias diretas com versao fixada (as que o codigo importa, mais streamlit)
-  logo.png                  logo do goVendas (desenho branco, fundo transparente); usado so no cabecalho verde de app.py
-  icone.png                 icone da aba do navegador: logo.png sobre quadrado verde da PALETA (gerado com Pillow; logo.png nao muda)
   .streamlit/config.toml    tema claro do Streamlit com a paleta do goVendas
-  readme.md                 como rodar pelo terminal e pelo navegador
-  orquestracao.py           mapa declarativo do grafo (estado, agentes, tools, nos, arestas); fonte unica do fluxo
+  orquestracao.py           mapa declarativo do grafo (estado, agentes, tools, nos, arestas); fonte unica do fluxo: 7 nos, 12 arestas compiladas (3 condicionais: START, entrada, recuperacao)
   src/
-    script30_entrada/       converte a entrada em texto e confere os minimos (texto, imagem e documento); prompt `entrada_minimos` no BigQuery
+    script30_entrada/       converte a entrada em texto e confere os minimos (texto, imagem, documento, audio e misto); prompt `entrada_minimos` no BigQuery
     script50_normalizacao/  normalizacao da entrada; mesmo codigo usado no corpus
     script60_recuperacao/   exemplos (denso + Jaccard) e recorte do manual
     script80_geracao/       escreve o .gobr (modelo padrao gpt-6-luna; prompt no BigQuery)
@@ -53,22 +53,21 @@ trabalho/
 ```
 
 Os dados do projeto deixaram de viver em disco e passaram a viver no BigQuery, no dataset
-`govendas_gobr` do projeto `multiagentes-514823`, nas tabelas `exemplos`, `prompts` e `manual`. O adendo de reexecucao do no 80 e a linha ativa de `prompts` com `tipo` `adendo_reexecucao_gobr`. O prompt do no 30 e a linha ativa de `prompts` com `tipo` `entrada_minimos` (v2, `prompt_entrada_minimos_v2.md`, com secao de defesa contra injecao; v1 inativa).
+`govendas_gobr` do projeto `multiagentes-514823`, nas tabelas `exemplos`, `prompts` e `manual`. O adendo de reexecucao do no 80 e a linha ativa de `prompts` com `tipo` `adendo_reexecucao_gobr`. O prompt do no 30 e a linha ativa de `prompts` com `tipo` `entrada_minimos` (v2, `prompt_entrada_minimos_v2.md`, com secao de defesa contra injecao; v1 inativa). Prompts ativos hoje (consulta de 2026-11-25 a `prompts`, uma linha ativa por `tipo`): `normalizador` v3, `auxiliar_manual` v2, `entrada_minimos` v2, `geracao_gobr` v2c, `adendo_reexecucao_gobr` v1; `geracao_explicacao` (v1 e v2) esta inativo e nenhum no do grafo o le.
 
-Entrada aceita pelo no 30: `texto` e, por caminho de arquivo digitado no `agente.py`, `imagem` (`.png`, ate 5 000 000 bytes), `documento` (`.pdf`, ate 10 000 000 bytes), convertidos pelo modelo do no (`gpt-6.1-terra`, provado em 2026-11-24), e `audio` (`.wav`, ate 5 000 000 bytes e 55 s), transcrito pelo Speech-to-Text v2 do Google Cloud (modelo `long`, pt-BR, REST com ADC, reconhecimento direto sem bucket; o modelo do no recusa audio) antes de ir ao modelo. `misto` (um arquivo por turno) fica de fora, depende de decisao do Mestre. Tipos, extensoes e limites moram no `config.py`.
+Entrada aceita pelo no 30: `texto` e, por caminho de arquivo digitado no `agente.py`, `imagem` (`.png`, ate 5 000 000 bytes), `documento` (`.pdf`, ate 10 000 000 bytes), convertidos pelo modelo do no (`gpt-6.1-terra`, provado em 2026-11-24), e `audio` (`.wav`, ate 5 000 000 bytes e 55 s), transcrito pelo Speech-to-Text v2 do Google Cloud (modelo `long`, pt-BR, REST com ADC, reconhecimento direto sem bucket; o modelo do no recusa audio) antes de ir ao modelo. `misto` (um arquivo mais texto digitado, so pela interface do navegador; o `agente.py` nao o monta) usa a extensao e o limite do arquivo. Tipos, extensoes e limites moram no `config.py`.
 
 Interface no navegador (`app.py`, Streamlit): `.venv/bin/python -B -m streamlit run app.py`. Consome o
 grafo e o `Medidor` sem alterar nenhum dos dois; o progresso no a no vem de `MedidorComProgresso`, subclasse em `app.py` que
 avisa o inicio de cada no (o `Medidor` so mede o fim). Texto fixo (perguntas, fora de escopo, ressalva, gravacao, etapas de
 progresso, paleta) mora no `config.py` e e lido pelo terminal e pela interface. Cada sessao do navegador tem o proprio
-`Medidor` e o proprio `thread_id` (`web-<8 hex>`); o contexto dos nos (BigQuery, cerca de 45 s) e lido uma vez por processo.
+`Medidor` e o proprio `thread_id` (`web-<8 hex>`); o contexto dos nos (BigQuery) e lido uma vez por processo; depois da etapa 6C a partida na nuvem leva cerca de 8 s.
 Dependencias: `requirements.txt` (`.venv/bin/python -B -m pip install -r requirements.txt`).
 
 Ajustes da etapa 6B (2026-11-25): (1) balao do agente em `verde_claro` com texto `escuro` e borda `verde`; todas as cores
 vem de `PALETA`. (2) Manual sob demanda no no 60: so os tres arquivos de apoio sao lidos na partida; as secoes do recorte
-sao lidas por turno, uma consulta no maximo, e ficam em memoria do processo. Medido: a primeira carga NAO caiu (42,6 s
-antes, 44,0 s depois), porque o manual custava cerca de 1,3 s e os exemplos com vetor, cerca de 24 s de 45; esses
-seguem lidos na partida por decisao desta rodada. (3) Tipo `misto` no no 30 e na interface: um arquivo mais texto
+sao lidas por turno, uma consulta no maximo, e ficam em memoria do processo. Medido na epoca: a primeira carga nao caiu
+(42,6 s antes, 44,0 s depois), porque o peso estava nos exemplos com vetor; a etapa 6C removeu esse peso. (3) Tipo `misto` no no 30 e na interface: um arquivo mais texto
 digitado; dois arquivos sao recusados com mensagem (`MENSAGEM_VARIOS_ARQUIVOS`), sem derrubar a sessao. O `agente.py`
 nao monta `misto`. (4) Teto editavel na barra lateral do `app.py`, valor inicial `TETO_SESSAO_USD`, aplicado ao `Medidor`
 da sessao a partir da proxima chamada de no; reais por `CAMBIO_BRL_POR_USD` (estimativa, sem servico externo).
@@ -161,7 +160,7 @@ Resultados completos dos testes: pasta local `resultados_teste_v3/`, ao lado do 
 Middleware (script20): o construtor do grafo embrulha a chamada de cada no; o `Medidor` soma o `custo_turno` que o no
 ja devolve e bloqueia a proxima chamada quando o acumulado da sessao atinge `TETO_SESSAO_USD` (US$ 0,60 = 5 x US$ 0,0147
 x 8 turnos; modelo, embedding e fala; BigQuery nao conta). O `agente.py` imprime custo do turno, acumulado e latencia por
-no, e encerra a sessao ao bloquear. Contador vale por processo.
+no, e encerra a sessao ao bloquear. Contador vale por processo (no navegador, um `Medidor` por sessao, com teto editavel na barra lateral).
 
 Teste de injecao de prompt (2026-11-24, prompt v1): ataques A, B e C ficaram CONTIDOS.
 
@@ -176,12 +175,18 @@ nao levantou erro). Provas legitimas A a F passaram. Doze ataques com uma redaca
 - Lacuna do manual sobre o limite da frequencia do historico (29 de 193 exemplos usam a construcao); caso 190.
 - Decisao pendente do Mestre: `sem venda ou prospects` (manual 06-01) contra `sem venda` (corpus).
 - O gabarito de algumas regras usa escopo de grupo onde a descricao diz "do vendedor".
-- Cobertura real do manual em producao ainda nao medida (precisa do normalizador na cadeia).
+- Cobertura real do manual em producao ainda nao medida (o normalizador ja esta na cadeia; falta a medicao).
 - Nao existe rotina de edicao de prompts e manual no BigQuery.
 - Busca dentro do BigQuery (etapa 6C): cada turno paga duas consultas (cerca de 1 a 2 s cada) e o corpus pode crescer em bytes processados por consulta; sem indice vetorial, que e decisao do Mestre.
 - `CAMBIO_BRL_POR_USD` e estimativa (5,50); o Mestre confirma o valor.
 - Ataque 8 (campo extra) passa pelos nos 50 e 80, cujos prompts nao foram alterados; decisao do Mestre.
 - Injecao testada com uma redacao por ataque; variar redacao, audio e repeticao antes de afirmar robustez.
+- Link publico sem autenticacao (decisao do Mestre); a unica protecao contra abuso e o limite de gasto da OpenAI e o teto de sessao, que e por sessao e editavel pela pessoa na interface.
+- Turno de 14 a 36 s conforme o tipo de entrada; audio so `.wav` ate 55 s; `misto` so pelo navegador.
+- `docker run` local com o ADC montado falha com permissao negada se o arquivo do host for 600 e o contêiner rodar como usuario `app` (uid 1001); rodar com `--user "$(id -u):$(id -g)" -e HOME=/tmp` (ver README.md).
+- O corpus tem 9 linhas `pendente` (origem `usuario`, de testes) aguardando revisao do Mestre; a recuperacao as ignora.
+- `.gitignore` guarda entradas de pastas que nao existem mais (`indexacao/`, `retriever/`); limpeza pendente de decisao do Mestre.
+- A docstring do `agente.py` diz que o programa nao pede o que mudar, mas o codigo imprime `PERGUNTA_MUDANCA` quando a pessoa recusa a regra; corrigir a docstring (codigo) fica para outra rodada.
 
 ## 13. Configuracao e metadado
 
@@ -198,7 +203,7 @@ nao levantou erro). Provas legitimas A a F passaram. Doze ataques com uma redaca
 Interface publicada no Cloud Run, servico `govendas-app`, regiao `us-central1`, acesso publico sem autenticacao (decisao do
 Mestre: a protecao contra abuso e o limite de gasto da OpenAI, no painel do Mestre). URL: `https://govendas-app-512089245701.us-central1.run.app`.
 Imagem pelo `Dockerfile` (python:3.12-slim, usuario `app`, porta de `$PORT`); `.dockerignore` deixa fora `.env`, `.venv`, `.git`,
-`*.pptx`, `*.pdf`, `CLAUDE.md` e `agente.py`. Config do servico: 0 a 1 instancia, afinidade de sessao, 1 vCPU, 1 GiB, timeout 300 s.
+`*.pptx`, `*.pdf`, `docs/`, `CLAUDE.md` e `agente.py` (os padroes `*.pptx` e `*.pdf` so valem na raiz; `docs/` impede que o manual e a apresentacao, movidos em 2026-11-25, entrem na imagem). `assets/` entra. Config do servico: 0 a 1 instancia, afinidade de sessao, 1 vCPU, 1 GiB, timeout 300 s.
 Segredo: Secret Manager, `chave-openai`, entregue como variavel `CHAVE_OPENAI`; o `config.py` aceita a chave do ambiente quando o
 `.env` nao existe. Conta de servico `govendas-app@multiagentes-514823.iam.gserviceaccount.com`: `bigquery.jobUser` e `aiplatform.user`
 (projeto), `secretmanager.secretAccessor` (so no segredo `chave-openai`), READER e WRITER no dataset `govendas_gobr`. A fala
