@@ -8,6 +8,7 @@ import base64
 import sys
 import tempfile
 import uuid
+import wave
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
@@ -124,7 +125,8 @@ def turno_de_entrada(texto: str, arquivo) -> None:
     tipo, caminho = "texto", None
     with tempfile.TemporaryDirectory() as pasta:   # pasta temporaria do sistema, nunca dentro do repositorio
         if arquivo is not None:
-            extensao = Path(arquivo.name).suffix.lower()
+            # A gravacao chega sem extensao confiavel no nome; o componente garante WAV (audio/wav).
+            extensao = ".wav" if arquivo.type == "audio/wav" else Path(arquivo.name).suffix.lower()
             if extensao not in config.EXTENSOES_ENTRADA:
                 dizer("agente", config.MENSAGEM_EXTENSAO.format(extensao=repr(extensao),
                                                                 aceitas=list(config.EXTENSOES_ENTRADA)))
@@ -136,6 +138,16 @@ def turno_de_entrada(texto: str, arquivo) -> None:
                 return
             caminho = Path(pasta) / f"entrada{extensao}"
             caminho.write_bytes(arquivo.getvalue())
+            if tipo == "audio":
+                try:
+                    with wave.open(str(caminho), "rb") as w:
+                        duracao = w.getnframes() / w.getframerate()
+                except (wave.Error, EOFError):
+                    dizer("agente", config.MENSAGEM_AUDIO_ILEGIVEL)
+                    return
+                if duracao > config.LIMITE_SEGUNDOS_AUDIO:   # recusa antes do grafo: nenhuma chamada ao servico de fala
+                    dizer("agente", config.MENSAGEM_AUDIO_LONGO.format(duracao=duracao, limite=config.LIMITE_SEGUNDOS_AUDIO))
+                    return
             fala = f"Arquivo enviado: {arquivo.name}"
             if texto:
                 tipo, fala = "misto", f"{fala}\n{texto}"
@@ -272,14 +284,20 @@ def main() -> None:
     S = st.session_state
     aplicar_teto()
 
-    entrada = st.chat_input(config.CAMPO_ENTRADA, accept_file="multiple",
+    # Anexo so de imagem e documento; audio entra pela gravacao (accept_audio), que e um arquivo .wav na taxa do config.
+    anexaveis = [ext for ext, (tipo, _) in config.EXTENSOES_ENTRADA.items() if tipo != "audio"]
+    entrada = st.chat_input(config.CAMPO_ENTRADA, accept_file="multiple", file_type=anexaveis,
+                            accept_audio=True, audio_sample_rate=config.TAXA_GRAVACAO_HZ,
                             disabled=S.aguardando or S.encerrada)
     desenhar_historico()
+    st.caption(config.AVISO_MICROFONE.format(limite=config.LIMITE_SEGUNDOS_AUDIO))
 
     try:
         if entrada is not None:
             texto = (entrada.text or "").strip()
             arquivos = list(entrada.files or [])
+            if entrada.audio is not None:
+                arquivos.append(entrada.audio)   # a gravacao conta como o arquivo da mensagem
             if len(arquivos) > 1:
                 dizer("agente", config.MENSAGEM_VARIOS_ARQUIVOS)   # recusa a mensagem inteira; a sessao continua
             elif arquivos and S.pendente:

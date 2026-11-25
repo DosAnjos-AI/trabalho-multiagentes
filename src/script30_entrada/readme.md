@@ -54,6 +54,8 @@ O conteudo entregue ao modelo vai sempre na ordem: primeiro o do arquivo, depois
 
 ### Audio: caminho de conversao
 
+No navegador o audio vem da gravacao pelo microfone (`st.chat_input` com `accept_audio`, WAV PCM mono a `TAXA_GRAVACAO_HZ`); a interface confere a duracao antes do grafo e salva como `.wav` temporario. No terminal, o `.wav` e digitado como caminho. Nos dois casos o no recebe o caminho de um `.wav`, sem conversao.
+
 ```
 arquivo .wav -> reconhecimento de fala (Speech-to-Text v2, modelo `long`, pt-BR) -> texto -> modelo do no -> tipo, texto, status, faltantes
 ```

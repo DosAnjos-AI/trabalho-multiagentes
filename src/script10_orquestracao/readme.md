@@ -72,7 +72,7 @@ argumento, padrao `conversa1`; `app.py`: `web-<8 hex>`). A partida (leitura do c
 ## Portas de entrada
 
 - `agente.py` (terminal): `.venv/bin/python -B agente.py [id_da_conversa]`. A primeira linha e a descricao da regra ou o
-  caminho de um arquivo (`.png`, `.pdf`, `.wav`; um arquivo por linha, `misto` nao e montado aqui). Depois de cada regra gerada
+  caminho de um arquivo (`.png`, `.pdf`, `.wav`; um arquivo por linha, `misto` nao e montado aqui; e o unico lugar onde audio entra por arquivo `.wav`). Depois de cada regra gerada
   pergunta `Aprovar a regra? (sim/nao)`; sim chama o grafo com `aprovacao` preenchida e imprime o `exemplo_id` e o status
   `pendente`; nao imprime `PERGUNTA_MUDANCA` e a linha seguinte e um pedido de mudanca, no mesmo `thread_id`. Entrada
   `incompleto`: pergunta uma frase por token faltante (`PERGUNTAS_FALTANTES`, em `config.py`), soma a resposta ao texto anterior

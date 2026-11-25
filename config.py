@@ -112,6 +112,9 @@ IDIOMA_FALA = "pt-BR"
 # O servico recusa audio acima de 60 s no reconhecimento direto ("Audio can be of a maximum of 60 seconds.",
 # provado em 2026-11-24). Acima disso so por lote, que exige bucket. 55 deixa margem.
 LIMITE_SEGUNDOS_AUDIO = 55
+# Taxa de amostragem (Hz) da gravacao pelo microfone na interface. O componente do navegador devolve WAV PCM mono nessa
+# taxa, que e a que o reconhecimento de fala indica para fala; o `.wav` segue direto para o no 30, sem conversao.
+TAXA_GRAVACAO_HZ = 16000
 # HIPOTESE: US$ por minuto de audio, faixa inicial dos modelos padrao (as paginas de preco consultadas divergem entre
 # si; confirmar na fatura). A duracao faturada e real (vem na resposta); so o preco e hipotese.
 PRECO_FALA_USD_POR_MINUTO = 0.016
@@ -216,9 +219,9 @@ ETAPAS_PROGRESSO = {
 ETAPA_PRONTO = "Pronto"
 BOTAO_APROVAR = "Aprovar a regra"
 BOTAO_MUDANCA = "Pedir mudança"
-CAMPO_ENTRADA = "Descreva a regra ou envie um arquivo (.png, .pdf, .wav), com ou sem texto"
+CAMPO_ENTRADA = "Descreva a regra, grave um áudio no microfone ou anexe um arquivo (.png, .pdf), com ou sem texto"
 MENSAGEM_BOAS_VINDAS = ("Olá. Descreva a regra de atendimento que você quer, por texto ou por arquivo "
-                        "(imagem .png, documento .pdf ou áudio .wav). Eu escrevo a regra na linguagem GOBR.")
+                        "(imagem .png ou documento .pdf) ou por gravação de áudio no microfone. Eu escrevo a regra na linguagem GOBR.")
 # {extensao}, {aceitas}
 MENSAGEM_EXTENSAO = "Extensão {extensao} não aceita. Aceitas: {aceitas}. Envie outro arquivo ou digite o texto."
 # {tamanho}, {limite}: bytes
@@ -226,6 +229,12 @@ MENSAGEM_ARQUIVO_GRANDE = "Arquivo com {tamanho} bytes, acima do limite de {limi
 MENSAGEM_ARQUIVO_INVALIDO = "Não foi possível usar o arquivo: {erro}"
 MENSAGEM_VARIOS_ARQUIVOS = "Envie só um arquivo por mensagem. Nenhum dos arquivos foi usado; envie de novo com um só."
 MENSAGEM_ARQUIVO_NA_PERGUNTA = "Responda a pergunta acima em texto; o arquivo foi descartado."
+# {duracao}, {limite}: segundos
+MENSAGEM_AUDIO_LONGO = "A gravação tem {duracao:.0f} s, acima do limite de {limite} s. Grave de novo, mais curta."
+# {limite}: segundos. Aviso fixo na tela: o navegador pode recusar o microfone sem que a pagina saiba.
+AVISO_MICROFONE = ("Para gravar, permita o uso do microfone no navegador (limite de {limite} s por gravação). "
+                   "Se o microfone não funcionar, digite o texto: o chat segue normalmente.")
+MENSAGEM_AUDIO_ILEGIVEL = "Não foi possível ler a gravação. Grave de novo ou digite o texto."
 MENSAGEM_ENTRADA_ENCERRADA = "Sessão encerrada: o teto de custo foi atingido."
 # {tipo}, {texto}
 MENSAGEM_TRANSCRICAO = "Texto transcrito de {tipo}:\n\n{texto}"
@@ -400,6 +409,7 @@ def _validar_no30() -> None:
         for nome in ("ENDERECO_FALA", "LOCALIZACAO_FALA", "MODELO_FALA", "IDIOMA_FALA"):
             _texto(nome)
         _numero_positivo("LIMITE_SEGUNDOS_AUDIO")
+        _numero_positivo("TAXA_GRAVACAO_HZ")
         _numero_positivo("PRECO_FALA_USD_POR_MINUTO")
         if _valor("LIMITE_SEGUNDOS_AUDIO") >= 60:
             raise ErroConfig(f"LIMITE_SEGUNDOS_AUDIO recebido: {LIMITE_SEGUNDOS_AUDIO!r}. Aceito: abaixo de 60, o "
@@ -426,7 +436,7 @@ def _validar_interface() -> None:
                  "ARQ_LOGO", "ETAPA_PRONTO", "BOTAO_APROVAR", "BOTAO_MUDANCA", "CAMPO_ENTRADA", "MENSAGEM_BOAS_VINDAS",
                  "MENSAGEM_EXTENSAO", "MENSAGEM_ARQUIVO_GRANDE", "MENSAGEM_ARQUIVO_INVALIDO", "MENSAGEM_VARIOS_ARQUIVOS",
                  "TITULO_ABA", "ARQ_ICONE", "ROTULO_TETO", "AJUDA_TETO", "RODAPE_CUSTO",
-                 "MENSAGEM_ARQUIVO_NA_PERGUNTA", "MENSAGEM_ENTRADA_ENCERRADA", "MENSAGEM_TRANSCRICAO"):
+                 "MENSAGEM_ARQUIVO_NA_PERGUNTA", "MENSAGEM_AUDIO_LONGO", "AVISO_MICROFONE", "MENSAGEM_AUDIO_ILEGIVEL", "MENSAGEM_ENTRADA_ENCERRADA", "MENSAGEM_TRANSCRICAO"):
         _texto(nome)
     for nome, chaves in (("PERGUNTAS_FALTANTES", ("quem_atende", "desfecho", "conflito")),
                          ("ETAPAS_PROGRESSO", ("entrada", "normalizacao", "normalizacao_pedido", "recuperacao",

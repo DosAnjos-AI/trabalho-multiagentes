@@ -3,7 +3,7 @@
 ## O que é
 
 Agente conversacional que escreve regras na linguagem **GOBR** do goVendas (arquivos `.gobr`) a partir da descrição de
-negócio feita por uma pessoa, por texto, imagem `.png`, documento `.pdf`, áudio `.wav` ou um arquivo mais texto. GOBR é a
+negócio feita por uma pessoa, por texto, imagem `.png`, documento `.pdf`, áudio (gravado no microfone no navegador, ou arquivo `.wav` no terminal) ou um arquivo mais texto. GOBR é a
 linguagem em que o goVendas declara regras de atendimento comercial: monta carteira, define quem atende, dispara
 alerta ou marca tag. O manual do fornecedor está em `docs/govendas-rules.pdf`. A pessoa conversa, vê a regra
 gerada, pede mudanças e aprova; a regra aprovada é gravada como exemplo **pendente** de revisão. 🧩
@@ -77,7 +77,7 @@ pedido de mudança. Linha vazia encerra. O terminal imprime custo do turno, acum
 .venv/bin/python -B -m streamlit run app.py
 ```
 
-Abre em http://localhost:8501. Entrada por texto, por arquivo ou por um arquivo mais texto (nunca dois arquivos). Mostra o
+Abre em http://localhost:8501. Entrada por texto, por anexo (`.png` ou `.pdf`), por gravação no microfone (botão na barra de entrada; computador e celular, até 55 s) ou por um arquivo mais texto. A gravação conta como o arquivo da mensagem: nunca dois arquivos. Se o navegador negar o microfone, o chat segue por texto. Mostra o
 progresso de cada nó, a ressalva do que o manual não cobriu, o botão de aprovar e o de pedir mudança. A barra lateral traz o
 teto de custo da sessão (editável, vale só para a sessão do navegador). Tema e paleta em `.streamlit/config.toml` e `config.py`;
 logo e ícone em `assets/`.
@@ -152,7 +152,7 @@ estimativa pelo câmbio fixo `CAMBIO_BRL_POR_USD`. Cada nó ainda tem teto próp
 
 - Tempo: turno de 14 a 36 s conforme o tipo de entrada; a primeira página na nuvem leva cerca de 8 s.
 - Arquivos: só `.png` (5 000 000 bytes), `.pdf` (10 000 000 bytes) e `.wav` (5 000 000 bytes e 55 s).
-- Áudio só em `.wav`; o reconhecimento de fala foi provado com voz sintetizada, não com fala humana.
+- No navegador o áudio entra só por gravação (WAV a 16 kHz, `TAXA_GRAVACAO_HZ`); o anexo de `.wav` existe só no terminal. O reconhecimento de fala foi provado com voz sintetizada, não com fala humana.
 - `misto` (um arquivo mais texto) só pelo navegador; o terminal recebe um arquivo por linha.
 - Link público sem autenticação: a proteção contra abuso é o limite de gasto da OpenAI e o teto de sessão (editável).
 - A memória da conversa vive no processo: reiniciar apaga a conversa.
